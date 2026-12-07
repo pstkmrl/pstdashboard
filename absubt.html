@@ -1699,6 +1699,75 @@
             .clock-val { font-size: 0.85rem; }
             .ops-inline-container { flex-wrap: wrap; }
         }
+    
+        /* ── ROSTER CHAT: launcher in the notice bar + pop-up window ── */
+        .ticker-bar { padding-right: 152px; }
+        .rb-launch {
+            position: fixed; right: 0; bottom: 0; height: 46px; z-index: 1002;
+            display: flex; align-items: center; gap: 8px; padding: 0 18px 0 16px;
+            border: 0; border-radius: 22px 0 0 22px; cursor: pointer;
+            background: var(--primary); color: var(--surface);
+            font-family: var(--font-display); font-weight: 900; font-size: 0.78rem; letter-spacing: 0.5px;
+            white-space: nowrap; transition: filter .2s, padding .2s;
+        }
+        .rb-launch:hover { filter: brightness(1.08); }
+        .rb-launch:active { filter: brightness(.95); }
+        .rb-launch .material-symbols-rounded { font-size: 20px; transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
+        .rb-launch.open .material-symbols-rounded { transform: rotate(90deg); }
+        .rb-launch:focus-visible, .rb-close:focus-visible { outline: 2px solid var(--on-surface); outline-offset: -4px; }
+
+        .rb-window {
+            position: fixed; right: 12px; bottom: 58px; z-index: 1006;
+            width: 380px; height: min(640px, calc(100vh - 130px)); height: min(640px, calc(100dvh - 130px));
+            border-radius: 28px; overflow: hidden; background: var(--surface);
+            border: 1px solid rgba(255,255,255,.28);
+            box-shadow: 0 24px 70px rgba(0,0,0,.45), 0 4px 16px rgba(0,0,0,.25);
+            transform-origin: 100% 100%;
+            opacity: 0; visibility: hidden; pointer-events: none;
+            transform: translateY(18px) scale(.88);
+            transition: opacity .22s ease, transform .38s cubic-bezier(.2,1.25,.4,1), visibility 0s .38s;
+        }
+        .rb-window.open {
+            opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+            transition: opacity .22s ease, transform .38s cubic-bezier(.2,1.25,.4,1), visibility 0s;
+        }
+        .rb-window iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; opacity: 0; transition: opacity .35s; }
+        .rb-window.ready iframe { opacity: 1; }
+
+        .rb-loading {
+            position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+            color: var(--on-surface-variant); font-size: .85rem; font-weight: 600; text-align: center; padding: 24px;
+            background: linear-gradient(160deg, var(--surface), var(--surface-variant)); transition: opacity .3s;
+        }
+        .rb-window.ready .rb-loading { opacity: 0; pointer-events: none; }
+        .rb-dots { display: flex; gap: 6px; }
+        .rb-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--primary); animation: rb-bounce 1.2s ease-in-out infinite; }
+        .rb-dots i:nth-child(2) { animation-delay: .15s; }
+        .rb-dots i:nth-child(3) { animation-delay: .3s; }
+        @keyframes rb-bounce { 0%,60%,100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-6px); opacity: 1; } }
+
+        .rb-close {
+            position: absolute; top: 18px; left: 20px; z-index: 2; width: 40px; height: 40px; border-radius: 50%;
+            border: 0; padding: 0; cursor: pointer; display: grid; place-items: center;
+            background: rgba(255,255,255,.35); color: #0a6cff;
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 2px 8px rgba(0,0,0,.12);
+            transition: transform .18s cubic-bezier(.3,1.6,.5,1);
+        }
+        [data-theme="dark"] .rb-close { background: rgba(80,86,120,.45); color: #7dbeff; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 8px rgba(0,0,0,.3); }
+        .rb-close:active { transform: scale(.88); }
+        .rb-close .material-symbols-rounded { font-size: 22px; }
+
+        @media (max-width: 600px) {
+            .ticker-bar { padding-right: 58px; }
+            .rb-launch { padding: 0 16px 0 14px; }
+            .rb-launch .rb-label { display: none; }
+            .rb-window { left: 8px; right: 8px; width: auto; bottom: 54px; height: calc(100vh - 100px); height: calc(100dvh - 100px); border-radius: 24px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .rb-window, .rb-window.open, .rb-launch .material-symbols-rounded { transition: opacity .15s; transform: none; }
+            .rb-dots i { animation: none; }
+        }
     </style>
 </head>
 <body onclick="wakeUp()">
@@ -2085,6 +2154,22 @@
         </div>
         <div id="ticker-popup" class="ticker-popup">SYNCING DATA...</div>
     </footer>
+
+    <!-- ROSTER CHAT -->
+    <button id="rb-launch" class="rb-launch" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="rb-window" onclick="toggleRosterChat(event)">
+        <span class="material-symbols-rounded" id="rb-icon">chat_bubble</span>
+        <span class="rb-label" id="rb-label">ASK ROSTER</span>
+    </button>
+    <div id="rb-window" class="rb-window" role="dialog" aria-label="Roster chat" onclick="event.stopPropagation()">
+        <div class="rb-loading" id="rb-loading">
+            <div class="rb-dots"><i></i><i></i><i></i></div>
+            <div id="rb-loading-text">Starting chat</div>
+        </div>
+        <button class="rb-close" type="button" aria-label="Close chat" onclick="toggleRosterChat(event)">
+            <span class="material-symbols-rounded">close</span>
+        </button>
+    </div>
+
 
     <script>
         const API_URL = "https://script.google.com/macros/s/AKfycbyddUSOQ5nUubR9VBLWgPRJKYrkONJ6LnGxJ6yztzQbPt4VwdNVmyN-7g-9NW8zpdK5xg/exec";
@@ -3499,6 +3584,48 @@
             }, dur);
         }
 
+    
+        // ── ROSTER CHAT ──────────────────────────────────────────
+        // Paste the /exec URL of your deployed Roster Bot web app here.
+        const ROSTER_CHAT_URL = "https://script.google.com/macros/s/AKfycby0SXjCgyQenxDdm7mtpI9dhOxQkLlrXZ0XrLf25VQvYMvgTYhOkFpE__i3A_u7Gm5q/exec";
+
+        let _rbFrame = null, _rbTheme = null;
+        function _rbCurrentTheme() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+        function _rbLoad() {
+            const win = document.getElementById('rb-window');
+            const text = document.getElementById('rb-loading-text');
+            if (!/^https:\/\/script\.google\.com\//.test(ROSTER_CHAT_URL)) {
+                text.textContent = 'Chat is not connected yet. Add the Roster Bot web app URL in the page code.';
+                return;
+            }
+            const theme = _rbCurrentTheme();
+            if (_rbFrame && _rbTheme === theme) return;      // already loaded with this theme
+            if (_rbFrame) _rbFrame.remove();                 // theme changed: reload so colours match
+            win.classList.remove('ready');
+            text.textContent = 'Starting chat';
+            _rbFrame = document.createElement('iframe');
+            _rbFrame.title = 'Roster chat';
+            _rbFrame.allow = 'clipboard-write';
+            _rbFrame.onload = () => win.classList.add('ready');
+            _rbFrame.src = ROSTER_CHAT_URL + (ROSTER_CHAT_URL.includes('?') ? '&' : '?') + 'theme=' + theme;
+            _rbTheme = theme;
+            win.insertBefore(_rbFrame, win.querySelector('.rb-close'));
+        }
+        function toggleRosterChat(e) {
+            if (e) e.stopPropagation();
+            const win = document.getElementById('rb-window');
+            const btn = document.getElementById('rb-launch');
+            const open = !win.classList.contains('open');
+            if (open) _rbLoad();
+            win.classList.toggle('open', open);
+            btn.classList.toggle('open', open);
+            btn.setAttribute('aria-expanded', open);
+            document.getElementById('rb-icon').textContent = open ? 'close' : 'chat_bubble';
+            document.getElementById('rb-label').textContent = open ? 'CLOSE' : 'ASK ROSTER';
+        }
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && document.getElementById('rb-window').classList.contains('open')) toggleRosterChat();
+        });
     </script>
 </body>
 </html>
