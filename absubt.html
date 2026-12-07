@@ -1718,10 +1718,10 @@
 
         .rb-window {
             position: fixed; right: 12px; bottom: 58px; z-index: 1006;
-            width: 380px; height: min(640px, calc(100vh - 130px)); height: min(640px, calc(100dvh - 130px));
-            border-radius: 28px; overflow: hidden; background: var(--surface);
-            border: 1px solid rgba(255,255,255,.28);
-            box-shadow: 0 24px 70px rgba(0,0,0,.45), 0 4px 16px rgba(0,0,0,.25);
+            width: 285px; height: min(480px, calc(100vh - 120px)); height: min(480px, calc(100dvh - 120px));
+            border-radius: 22px; overflow: hidden; background: var(--surface);
+            border: 1px solid var(--tech-border);
+            box-shadow: 0 18px 50px rgba(0,0,0,.4), 0 3px 12px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.08);
             transform-origin: 100% 100%;
             opacity: 0; visibility: hidden; pointer-events: none;
             transform: translateY(18px) scale(.88);
@@ -1747,22 +1747,21 @@
         @keyframes rb-bounce { 0%,60%,100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-6px); opacity: 1; } }
 
         .rb-close {
-            position: absolute; top: 18px; left: 20px; z-index: 2; width: 40px; height: 40px; border-radius: 50%;
-            border: 0; padding: 0; cursor: pointer; display: grid; place-items: center;
-            background: rgba(255,255,255,.35); color: #0a6cff;
+            position: absolute; top: 10px; right: 10px; z-index: 2; width: 28px; height: 28px; border-radius: 50%;
+            border: 1px solid var(--tech-border); padding: 0; cursor: pointer; display: grid; place-items: center;
+            background: var(--tech-bg); color: var(--on-surface-variant);
             -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 2px 8px rgba(0,0,0,.12);
-            transition: transform .18s cubic-bezier(.3,1.6,.5,1);
+            transition: color .2s, transform .18s cubic-bezier(.3,1.6,.5,1);
         }
-        [data-theme="dark"] .rb-close { background: rgba(80,86,120,.45); color: #7dbeff; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 8px rgba(0,0,0,.3); }
+        .rb-close:hover { color: var(--primary); }
         .rb-close:active { transform: scale(.88); }
-        .rb-close .material-symbols-rounded { font-size: 22px; }
+        .rb-close .material-symbols-rounded { font-size: 16px; }
 
         @media (max-width: 600px) {
             .ticker-bar { padding-right: 58px; }
             .rb-launch { padding: 0 16px 0 14px; }
             .rb-launch .rb-label { display: none; }
-            .rb-window { left: 8px; right: 8px; width: auto; bottom: 54px; height: calc(100vh - 100px); height: calc(100dvh - 100px); border-radius: 24px; }
+            .rb-window { right: 8px; left: auto; width: min(300px, calc(100vw - 16px)); bottom: 54px; height: min(480px, calc(100vh - 110px)); height: min(480px, calc(100dvh - 110px)); border-radius: 20px; }
         }
         @media (prefers-reduced-motion: reduce) {
             .rb-window, .rb-window.open, .rb-launch .material-symbols-rounded { transition: opacity .15s; transform: none; }
@@ -3587,7 +3586,7 @@
     
         // ── ROSTER CHAT ──────────────────────────────────────────
         // Paste the /exec URL of your deployed Roster Bot web app here.
-        const ROSTER_CHAT_URL = "https://script.google.com/macros/s/AKfycby0SXjCgyQenxDdm7mtpI9dhOxQkLlrXZ0XrLf25VQvYMvgTYhOkFpE__i3A_u7Gm5q/exec";
+        const ROSTER_CHAT_URL = "PASTE_YOUR_ROSTER_BOT_EXEC_URL_HERE";
 
         let _rbFrame = null, _rbTheme = null;
         function _rbCurrentTheme() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
