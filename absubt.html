@@ -3626,5 +3626,423 @@
             if (e.key === 'Escape' && document.getElementById('rb-window').classList.contains('open')) toggleRosterChat();
         });
     </script>
+    <!-- ===== Kochi Metro Power Block Planner: Embedded Trigger & Modal ===== -->
+<style>
+  .km-launch-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 24px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #fff;
+    font: 600 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease;
+  }
+  .km-launch-btn:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  .km-launch-btn:active {
+    transform: scale(0.98);
+  }
+
+  .km-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(6, 12, 22, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .km-modal-overlay.km-open {
+    display: flex;
+    opacity: 1;
+  }
+
+  .km-modal-shell {
+    position: relative;
+    width: min(1440px, 100%);
+    height: min(92vh, 960px);
+    border-radius: 24px;
+    overflow: hidden;
+    background: #0b1220;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    transform: scale(0.96) translateY(12px);
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .km-modal-overlay.km-open .km-modal-shell {
+    transform: scale(1) translateY(0);
+  }
+
+  .km-modal-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: rgba(15, 23, 42, 0.9);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+    font: 600 13px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .km-close-btn {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font: 600 12px/1 system-ui, -apple-system, sans-serif;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .km-close-btn:hover {
+    background: rgba(239, 68, 68, 0.85);
+    border-color: rgba(239, 68, 68, 0.9);
+  }
+  .km-modal-iframe {
+    width: 100%;
+    flex: 1;
+    border: 0;
+    background: transparent;
+  }
+</style>
+
+<!-- Trigger Button (place wherever you want it on your page) -->
+<button type="button" class="km-launch-btn" id="kmOpenPlannerBtn" aria-haspopup="dialog" aria-controls="kmPlannerModal">
+  <span>⚡</span>
+  <span>Open Power Block Planner</span>
+</button>
+
+<!-- Embedded Modal Overlay -->
+<div class="km-modal-overlay" id="kmPlannerModal" role="dialog" aria-modal="true" aria-label="Kochi Metro Third Rail Power Block Planner">
+  <div class="km-modal-shell">
+    <div class="km-modal-bar">
+      <span>⚡ Kochi Metro 750 V DC Third Rail — Power Block Planner</span>
+      <button type="button" class="km-close-btn" id="kmClosePlannerBtn" aria-label="Close planner">✕ Close</button>
+    </div>
+    <iframe class="km-modal-iframe" id="kmPlannerFrame" title="Kochi Metro Power Block Planner"></iframe>
+  </div>
+</div>
+
+<!-- Embedded App Source (completely isolated inside <template>) -->
+<template id="kmPlannerTemplate">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kochi Metro third rail: power block planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#09111f;
+  --glass:rgba(16,26,44,.62);
+  --glass-strong:rgba(18,30,52,.82);
+  --border:rgba(255,255,255,.14);
+  --ink:#f1f5f9;
+  --mute:#94a3b8;
+  --on:#22c55e;
+  --glow:#4ade80;
+  --blk:#ff5c5c;
+  --warn:#fbbf24;
+  --sel:#38bdf8;
+  --box:rgba(15,23,42,.88);
+  --shadow:0 20px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);
+}
+[data-theme="light"]{
+  --bg:#eef4fb;
+  --glass:rgba(255,255,255,.68);
+  --glass-strong:rgba(255,255,255,.88);
+  --border:rgba(15,23,42,.1);
+  --ink:#0f172a;
+  --mute:#475569;
+  --on:#16a34a;
+  --glow:#86efac;
+  --blk:#dc2626;
+  --warn:#b45309;
+  --sel:#0284c7;
+  --box:#ffffff;
+  --shadow:0 16px 40px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.8);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  color:var(--ink);
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
+  background:var(--bg);
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(56,189,248,.18), transparent 36%),
+    radial-gradient(circle at 88% 18%, rgba(34,197,94,.14), transparent 38%),
+    radial-gradient(circle at 50% 90%, rgba(168,85,247,.12), transparent 40%);
+  padding:18px;
+}
+.topbar{
+  display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+  padding:16px 22px;border-radius:24px;
+  background:var(--glass);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  border:1px solid var(--border);box-shadow:var(--shadow);margin-bottom:16px;
+}
+.topbar h1{font-size:clamp(18px,2.2vw,24px);margin:0;font-weight:800;letter-spacing:-.02em}
+.topbar p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.theme-btn{
+  padding:8px 16px;border-radius:999px;border:1px solid var(--border);
+  background:var(--glass-strong);color:var(--ink);font:600 13px/1 inherit;cursor:pointer;
+}
+.kpis{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px;
+}
+@media(max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{
+  padding:14px 18px;border-radius:20px;background:var(--glass);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--border);box-shadow:var(--shadow);
+}
+.kpi span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:700}
+.kpi strong{display:block;font-size:26px;font-weight:800;margin-top:4px;font-family:"JetBrains Mono",monospace}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media(max-width:1040px){.wrap{grid-template-columns:1fr}}
+.card{
+  background:var(--glass);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow);
+}
+.diagram{overflow-x:auto;padding:12px;position:relative}
+.zoombar{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-bottom:8px}
+.zoombar button{
+  padding:6px 12px;border-radius:999px;border:1px solid var(--border);
+  background:var(--glass-strong);color:var(--ink);font:600 12px/1 inherit;cursor:pointer;
+}
+svg{display:block;min-width:1200px;width:100%;height:auto;transition:width .2s ease}
+.seg{fill:none;stroke-width:8;stroke-linecap:round}
+.seg.live{stroke:var(--on)}
+.seg.buf{stroke:var(--blk);stroke-dasharray:10 8}
+.seg.core{stroke:var(--blk)}
+.glow{fill:none;stroke:var(--glow);stroke-width:18;opacity:.28;filter:blur(2px)}
+.stn{cursor:pointer}
+.stn rect{fill:var(--box);stroke:var(--border);stroke-width:1.8;rx:10}
+.stn.sel rect{stroke:var(--sel);stroke-width:3}
+.stn.block rect{stroke:var(--blk);stroke-width:3;fill:rgba(220,38,38,.18)}
+.stn.nopower rect{stroke:var(--blk);stroke-width:2.5;stroke-dasharray:5 3}
+.stn text{fill:var(--ink);text-anchor:middle}
+.code{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:700}
+.nm{font-size:9px;fill:var(--mute)!important}
+.badge{font-size:10px;font-weight:800;letter-spacing:.04em}
+.stn.sel .badge{fill:var(--sel)}.stn.block .badge,.stn.nopower .badge{fill:var(--blk)}
+.feed{stroke:var(--mute);stroke-width:1.6;fill:none}
+.ij line{stroke:var(--blk);stroke-width:2.6}
+.fd{font-family:"JetBrains Mono",monospace;font-size:10px;fill:var(--mute)}
+.fd.x{fill:var(--blk);font-weight:700;text-decoration:line-through}
+.slabel{font-family:"JetBrains Mono",monospace;font-size:11px;fill:var(--mute);text-anchor:middle}
+.slabel.d{fill:var(--blk);font-weight:700}
+aside{padding:18px;display:flex;flex-direction:column;gap:14px}
+aside h2{font-size:12px;margin:0 0 8px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+button,select{font:inherit;border:1px solid var(--border);background:var(--glass-strong);color:var(--ink);border-radius:14px;padding:9px 12px;cursor:pointer}
+button.main{background:linear-gradient(135deg,#0ea5e9,#2563eb);border-color:transparent;color:#fff;font-weight:700;border-radius:999px}
+button.pill{border-radius:999px}
+.seggrp{display:flex;gap:8px}.seggrp button{flex:1}
+.rg{display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;align-items:center;margin-bottom:8px}
+.rg span{color:var(--mute);font-size:12px}.rg select{width:100%;min-width:0}
+.rg .x{padding:8px 11px;border-radius:12px}
+.line2{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+.alert{border:1px solid var(--warn);color:var(--warn);border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:8px;background:rgba(251,191,36,.08)}
+.alert.bad{border-color:var(--blk);color:var(--blk);background:rgba(239,68,68,.08)}
+.plan{margin:0 0 12px;padding:0;list-style:none;font-size:13px}
+.plan li{padding:8px 0;border-bottom:1px solid var(--border)}.plan li:last-child{border:0}
+.chip{display:inline-block;border:1px solid var(--blk);color:var(--blk);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;margin-right:4px}
+.note{font-size:12.5px;color:var(--mute);margin:0}
+.key{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--mute)}
+.key i{display:inline-block;width:26px;height:0;border-top:6px solid var(--on);border-radius:99px;vertical-align:middle;margin-right:8px}
+.key i.c{border-top-color:var(--blk)}.key i.f{border-top:6px dashed var(--blk)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div>
+    <h1>Kochi Metro 750 V DC third rail: power block planner</h1>
+    <p>The line starts fully charged. Feeders 3·4 feed the left section; 1·2 feed the right. Click any station on the map to select it.</p>
+  </div>
+  <button class="theme-btn" id="themeToggle" type="button">Light mode</button>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><span>Total sections</span><strong id="kTotal">15</strong></div>
+  <div class="kpi"><span>Live sections</span><strong id="kLive" style="color:var(--on)">15</strong></div>
+  <div class="kpi"><span>Dead / Buffer</span><strong id="kDead" style="color:var(--blk)">0</strong></div>
+  <div class="kpi"><span>Stations to isolate</span><strong id="kIso" style="color:var(--sel)">0</strong></div>
+</div>
+
+<div class="wrap">
+  <div class="card diagram">
+    <div class="zoombar">
+      <button type="button" id="zOut">−</button>
+      <button type="button" id="zFit">Fit</button>
+      <button type="button" id="zIn">+</button>
+    </div>
+    <svg id="svg" viewBox="0 0 1700 440" role="img" aria-label="Third rail sections, insulated joints and stations"></svg>
+  </div>
+  <aside class="card">
+    <div><h2>Stations for power block</h2><div id="rows"></div><button class="pill" id="add" type="button">+ Add another range</button></div>
+    <div class="line2"><label for="buf">Safety buffer</label><select id="buf"><option value="1" selected>1 section</option><option value="2">2 sections</option></select></div>
+    <div class="seggrp"><button class="main" id="go" type="button">Show result</button><button class="pill" id="reset" type="button">Reset</button></div>
+    <div id="res"></div>
+    <div class="key"><span><i></i>Live (charged)</span><span><i class="c"></i>Dead: power block section</span><span><i class="f"></i>Dead: safety buffer section</span></div>
+    <p class="note">Planning aid only. It is not the live SCADA state.</p>
+  </aside>
+</div>
+
+<script>
+const NS="http://www.w3.org/2000/svg",R1=140,R2=360,g=6,K=1.4,sx=x=>50+(x-50)*K;
+const ijx=[142,252,397,507,652,807,1007,208,346,518,695,911,1036,1102].map(sx);
+const iy=i=>i<7?R1:R2;
+const stn=[["ALVA","Aluva","b"],["PNCU","Pulinchodu","b"],["MUTT","Muttom","b"],["KLMT","Kalamassery","a"],["PDPM","Pathadipalam","a"],["CGPP","Changampuzha Pk","a"],["JLSD","JLN Stadium","b"],["MGRD","MG Road","b"],["ERSH","Ernakulam South","b"],["EMKM","Elamkulam","a"],["TKDM","Thaikoodam","a"],["PETT","Pettah","b"],["SNJN","SN Junction","b"],["TPHT","Tripunithura","a"]];
+const P=k=>stn[k-1][2]=="b"?k:k+1;
+const loop=`H${sx(1075)}A25 25 0 0 1 ${sx(1100)} 165V225A25 25 0 0 1 ${sx(1075)} 250H95A25 25 0 0 0 70 275V335A25 25 0 0 0 95 360H`;
+const B=[50,...ijx.slice(0,7)],C=[...ijx.slice(7),sx(1200)];
+const secs=[];
+for(let i=0;i<7;i++)secs.push(`M${i?B[i]+g:50} ${R1}H${B[i+1]-g}`);
+secs.push(`M${ijx[6]+g} ${R1}${loop}${ijx[7]-g}`);
+for(let i=0;i<7;i++)secs.push(`M${ijx[7+i]+g} ${R2}H${C[i+1]-(i==6?0:g)}`);
+const lab=[[96,R1],[197,R1],[325,R1],[452,R1],[580,R1],[730,R1],[907,R1],[640,238],[277,R2],[432,R2],[606,R2],[803,R2],[973,R2],[1069,R2],[1151,R2]].map(([x,y])=>[sx(x),y]);
+const svg=document.getElementById("svg");
+const el=(n,a={},p=svg)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const tx=(t,a,p=svg)=>{const e=el("text",a,p);e.textContent=t;return e};
+const S=secs.map((d,i)=>({glow:el("path",{d,class:"glow"}),line:el("path",{d,class:"seg live"}),lab:tx("S"+(i+1),{x:lab[i][0],y:lab[i][1]+(i==7?0:46),class:"slabel"})}));
+el("circle",{cx:50,cy:R1,r:4,fill:"var(--ink)"});el("circle",{cx:sx(1200),cy:R2,r:4,fill:"var(--ink)"});
+const F=[],T=[];
+ijx.forEach((x,i)=>{const y=iy(i),gr=el("g",{class:"ij"});
+  el("line",{x1:x-g/2,x2:x-g/2,y1:y-12,y2:y+12},gr);el("line",{x1:x+g/2,x2:x+g/2,y1:y-12,y2:y+12},gr);
+  F[i]=[tx("3·4",{x:x-10,y:y+22,class:"fd","text-anchor":"end"}),tx("1·2",{x:x+10,y:y+22,class:"fd"})]});
+stn.forEach(([c,nm,sd],i)=>{const x=ijx[i],y=iy(i),x0=sd=="b"?x-90:x+10,cx=x0+40;
+  const gr=el("g",{class:"stn"});
+  gr.onclick=()=>{
+    const open=ranges.find(r=>r.f===""||r.t==="");
+    if(open){if(open.f===""){open.f=String(i);open.t=String(i)}else{open.t=String(i)}}
+    else ranges.push({f:String(i),t:String(i)});
+    rows();render();
+  };
+  el("path",{d:`M${x} ${y-12}V${y-47}H${sd=="b"?x0+80:x0}`,class:"feed"},gr);
+  el("rect",{x:x0,y:y-68,width:80,height:42,rx:10},gr);
+  tx(c,{x:cx,y:y-50,class:"code"},gr);tx(nm,{x:cx,y:y-35,class:"nm"},gr);
+  T[i]={gr,b:tx("",{x:cx,y:y-75,class:"badge"},gr)}});
+const $=id=>document.getElementById(id);
+let ranges=[{f:"",t:""}],shown=false,zoom=100;
+const opts='<option value="">Select station</option>'+stn.map((s,i)=>`<option value="${i}">${s[1]} (${s[0]})</option>`).join("");
+function rows(){$("rows").innerHTML=ranges.map((r,i)=>`<div class="rg" data-i="${i}"><select data-k="f" aria-label="From station">${opts}</select><span>to</span><select data-k="t" aria-label="To station">${opts}</select><button class="x" type="button" aria-label="Remove range">×</button></div>`).join("");
+  $("rows").querySelectorAll(".rg").forEach((d,i)=>{d.querySelector('[data-k=f]').value=ranges[i].f;d.querySelector('[data-k=t]').value=ranges[i].t})}
+$("rows").onchange=e=>{const d=e.target.closest(".rg"),r=ranges[+d.dataset.i];r[e.target.dataset.k]=e.target.value;
+  if(r.f!==""&&r.t==="")r.t=r.f;if(r.t!==""&&r.f==="")r.f=r.t;rows();render()};
+$("rows").onclick=e=>{if(!e.target.classList.contains("x"))return;ranges.splice(+e.target.closest(".rg").dataset.i,1);if(!ranges.length)ranges.push({f:"",t:""});rows();render()};
+$("add").onclick=()=>{ranges.push({f:"",t:""});rows()};
+$("buf").onchange=render;
+$("go").onclick=()=>{shown=true;render()};
+$("reset").onclick=()=>{ranges=[{f:"",t:""}];shown=false;rows();render()};
+$("zIn").onclick=()=>{zoom=Math.min(180,zoom+20);svg.style.width=zoom+"%"};
+$("zOut").onclick=()=>{zoom=Math.max(80,zoom-20);svg.style.width=zoom+"%"};
+$("zFit").onclick=()=>{zoom=100;svg.style.width="100%"};
+$("themeToggle").onclick=()=>{
+  const isLight=document.documentElement.getAttribute("data-theme")==="light";
+  document.documentElement.setAttribute("data-theme",isLight?"dark":"light");
+  $("themeToggle").textContent=isLight?"Light mode":"Dark mode";
+};
+function render(){
+  const N=+$("buf").value,sel=new Set(),work=new Set();
+  ranges.forEach(r=>{if(r.f===""||r.t==="")return;let a=+r.f,b=+r.t;if(a>b)[a,b]=[b,a];
+    for(let i=a;i<=b;i++)sel.add(i);for(let s=P(a+1);s<=P(b+1);s++)work.add(s)});
+  const ws=[...work].sort((a,b)=>a-b),runs=[];
+  ws.forEach(s=>{const l=runs[runs.length-1];l&&l.b==s-1?l.b=s:runs.push({a:s,b:s})});
+  const D=new Map(),alerts=[],notes=[];
+  ws.forEach(s=>D.set(s,"core"));
+  runs.forEach((r,i)=>{for(let k=1;k<=N;k++){if(r.a-k>=1&&!D.has(r.a-k))D.set(r.a-k,"buf");if(r.b+k<=15&&!D.has(r.b+k))D.set(r.b+k,"buf")}
+    if(i){const gp=r.a-runs[i-1].b-1;if(gp<2*N)alerts.push(`Buffer not fully achieved between the blocks at S${runs[i-1].b} and S${r.a}: only ${gp} section${gp>1?"s":""} separate them, and a ${N}-section buffer for each block needs ${2*N}. That gap is made dead and shared by both blocks.`)}});
+  if(runs.length&&runs[0].a-N<1)notes.push("Towards Aluva the line ends, so no buffer is needed beyond S1.");
+  if(runs.length&&runs[runs.length-1].b+N>15)notes.push("Towards Tripunithura the line ends, so no buffer is needed beyond S15.");
+  if(D.size==15)alerts.push("No live rail remains. The whole line is dead.");
+  const on=shown&&runs.length;
+  $("kLive").textContent=on?15-D.size:15;
+  $("kDead").textContent=on?D.size:0;
+  let isoCount=0;
+  stn.forEach(([c,nm],i)=>{const k=i+1,dead=on&&D.has(P(k)),s=sel.has(i);
+    if(on&&(D.has(k)||D.has(k+1)))isoCount++;
+    T[i].gr.setAttribute("class","stn"+(on?(s?" block":dead?" nopower":""):(s?" sel":"")));
+    T[i].b.textContent=on?(s?"BLOCK":dead?"NO POWER":""):(s?"SELECTED":"");
+    F[i][0].setAttribute("class","fd"+(on&&D.has(k)?" x":""));F[i][1].setAttribute("class","fd"+(on&&D.has(k+1)?" x":""))});
+  $("kIso").textContent=isoCount;
+  S.forEach((o,i)=>{const t=on&&D.get(i+1)||"live";o.line.setAttribute("class","seg "+t);o.glow.style.display=t=="live"?"":"none";
+    o.lab.textContent="S"+(i+1)+(t=="core"?" block":t=="buf"?" buffer":"");o.lab.setAttribute("class","slabel"+(t=="live"?"":" d"))});
+  let h="";
+  if(!shown)h=`<p class="note">The line is fully charged. Choose From and To stations, then press Show result.</p>`;
+  else if(!runs.length)h=`<p class="note">The line is fully charged. No complete range is selected.</p>`;
+  else{
+    h=alerts.map(a=>`<div class="alert bad"><b>Alert:</b> ${a}</div>`).join("")+notes.map(a=>`<div class="alert">${a}</div>`).join("");
+    const lst=t=>[...D].filter(x=>x[1]==t).map(x=>"S"+x[0]).join(", ")||"none";
+    h+=`<h2>Dead sections</h2><p class="note" style="margin-bottom:12px;color:var(--ink)">Power block: ${lst("core")}<br>Buffer: ${lst("buf")}</p>`;
+    const fr=[];
+    stn.forEach(([c,nm],i)=>{const k=i+1,l=D.has(k),r=D.has(k+1);if(!l&&!r)return;
+      const p=[];if(r)p.push(`<span class="chip">Feeders 1, 2</span> to S${k+1}`);if(l)p.push(`<span class="chip">Feeders 3, 4</span> to S${k}`);
+      fr.push(`<li><b>${nm}</b> (${c})<br>Switch off ${p.join("<br>and ")}</li>`)});
+    h+=`<h2>Switch off feeders at ${fr.length} station${fr.length>1?"s":""}</h2><ul class="plan">${fr.join("")}</ul>`;
+    const sp=[];
+    stn.forEach(([c,nm],i)=>{const q=P(i+1);if(!D.has(q))return;
+      sp.push(`<li><b>${nm}</b> (${c}): ${sel.has(i)?"power block":D.get(q)=="core"?"shares block section S"+q:"in buffer section S"+q}</li>`)});
+    h+=`<h2>Stations without power</h2><ul class="plan">${sp.join("")}</ul><p class="note">All other feeders stay on.</p>`;
+  }
+  $("res").innerHTML=h;
+}
+rows();render();
+</script>
+</body>
+</html>
+</template>
+
+<script>
+(() => {
+  const openBtn = document.getElementById("kmOpenPlannerBtn");
+  const closeBtn = document.getElementById("kmClosePlannerBtn");
+  const modal = document.getElementById("kmPlannerModal");
+  const frame = document.getElementById("kmPlannerFrame");
+  const tpl = document.getElementById("kmPlannerTemplate");
+  let loaded = false;
+
+  function openModal() {
+    if (!loaded) {
+      frame.srcdoc = tpl.innerHTML;
+      loaded = true;
+    }
+    modal.classList.add("km-open");
+    document.body.style.overflow = "hidden";
+    closeBtn.focus();
+  }
+
+  function closeModal() {
+    modal.classList.remove("km-open");
+    document.body.style.overflow = "";
+    openBtn.focus();
+  }
+
+  openBtn.addEventListener("click", openModal);
+  closeBtn.addEventListener("click", closeModal);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modal.classList.contains("km-open")) closeModal();
+  });
+})();
+</script>
+<!-- ===== End Kochi Metro Power Block Planner ===== -->
 </body>
 </html>
